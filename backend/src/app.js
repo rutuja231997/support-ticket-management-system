@@ -1,0 +1,44 @@
+const dotenv = require("dotenv");
+dotenv.config();
+
+const express = require("express");
+const cors = require("cors");
+const http = require("http");
+
+const connectDB = require("./config/db");
+
+const app = express();
+
+// cors configuration
+app.use(
+  cors({
+    origin: process.env.FRONTEND_URL,
+    credentials: true,
+  }),
+);
+
+const server = http.createServer(app);
+
+connectDB()
+  .then(() => {
+    console.log("database is connected");
+    console.log(process.env.PORT);
+
+    server.listen(process.env.PORT, () => {
+      console.log(
+        `server is listening on http://localhost:${process.env.PORT}`,
+      );
+    });
+  })
+  .catch((err) => {
+    console.log(`error while connecting db, ${err}`);
+  });
+
+// routes and fallback route
+app.get("/", (req, res) => {
+  res.send("server is created");
+});
+
+app.use("/", (req, res) => {
+  res.send("backend is running on server");
+});
