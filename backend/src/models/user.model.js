@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
-const { jwt } = require("zod");
+const jwt = require("jsonwebtoken");
+const bcrypt = require("bcrypt");
 
 const userSchema = new mongoose.Schema(
   {
@@ -7,7 +8,7 @@ const userSchema = new mongoose.Schema(
       type: String,
       required: true,
       trim: true,
-      min: 3,
+      minLength: 3,
     },
     lastName: {
       type: String,
@@ -18,11 +19,13 @@ const userSchema = new mongoose.Schema(
       required: true,
       unique: true,
       trim: true,
+      lowercase: true,
     },
     password: {
       type: String,
       required: true,
-      min: 6,
+      minLength: 6,
+      select: false,
     },
     role: {
       type: String,

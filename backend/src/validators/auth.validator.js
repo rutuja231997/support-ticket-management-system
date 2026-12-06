@@ -6,7 +6,7 @@ const signupSchema = z.object({
     .trim()
     .min(3, "Name must contain at least 3 characters"),
 
-  lastName: z.string().trim(),
+  lastName: z.string().trim().optional(),
 
   email: z.email("Invalid email address").trim(),
   password: z.string().min(6, "Password must contain at least 6 characters"),

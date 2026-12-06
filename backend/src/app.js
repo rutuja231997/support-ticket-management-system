@@ -6,6 +6,8 @@ const cors = require("cors");
 const http = require("http");
 
 const connectDB = require("./config/db");
+const authRouter = require("./routes/auth.route");
+// const userRouter = require("./routes/user.route");
 
 const app = express();
 
@@ -16,6 +18,8 @@ app.use(
     credentials: true,
   }),
 );
+
+app.use(express.json());
 
 const server = http.createServer(app);
 
@@ -35,6 +39,9 @@ connectDB()
   });
 
 // routes and fallback route
+app.use("/auth", authRouter);
+// app.use("/user", userRouter);
+
 app.get("/", (req, res) => {
   res.send("server is created");
 });
