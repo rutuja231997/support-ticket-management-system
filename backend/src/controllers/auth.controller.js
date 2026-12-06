@@ -10,7 +10,7 @@ const signup = async (req, res) => {
     //existing user
     const existingUser = await User.findOne({ email });
 
-    if (!existingUser) {
+    if (existingUser) {
       return res.status(409).json({
         status: false,
         message: "user already exists with this email",
