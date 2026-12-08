@@ -34,17 +34,89 @@ const createTicket = async (req, res) => {
 // view all my tickets
 const getMyTickets = async (req, res) => {
   try {
-    const tickets = await Ticket.find({
+    // Pagination
+    const page = Math.max(1, Number(req.query.page) || 1);
+    const limit = Math.min(50, Math.max(1, Number(req.query.limit) || 10));
+
+    const skip = (page - 1) * limit;
+
+    // Base query: fetch only the authenticated user's tickets
+    const filter = {
       createdBy: req.user._id,
-    })
-      .populate("createdBy", "firstName lastName email")
-      .sort({ createdAt: -1 });
+    };
+
+    // Optional status filter
+    if (req.query.status) {
+      const allowedStatuses = ["open", "in-progress", "resolved"];
+
+      const status = req.query.status.trim().toLowerCase();
+
+      if (!allowedStatuses.includes(status)) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid ticket status",
+        });
+      }
+
+      filter.status = status;
+    }
+
+    // Fetch paginated tickets, total count and dashboard statistics
+    const [tickets, totalTickets, statusCounts] = await Promise.all([
+      Ticket.find(filter)
+        .populate("createdBy", "firstName lastName email")
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit),
+
+      Ticket.countDocuments(filter),
+
+      Ticket.aggregate([
+        {
+          $match: {
+            createdBy: req.user._id,
+          },
+        },
+        {
+          $group: {
+            _id: "$status",
+            count: { $sum: 1 },
+          },
+        },
+      ]),
+    ]);
+
+    // Calculate status statistics across ALL user's tickets
+    const stats = {
+      total: statusCounts.reduce((sum, item) => sum + item.count, 0),
+      open: 0,
+      inProgress: 0,
+      resolved: 0,
+    };
+
+    statusCounts.forEach((item) => {
+      const status = item._id.toLowerCase();
+
+      if (status === "open") {
+        stats.open = item.count;
+      } else if (status === "in-progress") {
+        stats.inProgress = item.count;
+      } else if (status === "resolved") {
+        stats.resolved = item.count;
+      }
+    });
 
     return res.status(200).json({
       success: true,
       message: "Your tickets fetched successfully",
-      totalTickets: tickets.length,
       tickets,
+      pagination: {
+        currentPage: page,
+        totalPages: Math.ceil(totalTickets / limit),
+        totalTickets,
+        limit,
+      },
+      stats,
     });
   } catch (err) {
     console.error("Get my tickets error:", err);

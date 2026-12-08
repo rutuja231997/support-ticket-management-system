@@ -29,6 +29,14 @@ const signup = async (req, res) => {
 
     await newUser.save();
 
+    const user = {
+      _id: newUser._id,
+      firstName: newUser.firstName,
+      lastName: newUser.lastName,
+      email: newUser.email,
+      role: newUser.role,
+    };
+
     // generate jwt
     const token = await newUser.getJWT("1hr");
 
@@ -43,7 +51,7 @@ const signup = async (req, res) => {
     return res.status(201).json({
       success: true,
       message: "user is successfully signup",
-      user: newUser,
+      user: user,
       token: token,
     });
   } catch (err) {
@@ -99,6 +107,14 @@ const login = async (req, res) => {
       });
     }
 
+    const user = {
+      _id: existingUser._id,
+      firstName: existingUser.firstName,
+      lastName: existingUser.lastName,
+      email: existingUser.email,
+      role: existingUser.role,
+    };
+
     //get jwt
     const token = await existingUser.getJWT("1hr");
 
@@ -113,7 +129,7 @@ const login = async (req, res) => {
     return res.status(200).json({
       success: true,
       message: "user successfully loggged-in",
-      user: existingUser,
+      user: user,
       token: token,
     });
   } catch (err) {
@@ -147,4 +163,28 @@ const logout = async (req, res) => {
   }
 };
 
-module.exports = { signup, login, logout };
+// get auth profile
+const getProfile = async (req, res) => {
+  try {
+    const user = req.user;
+
+    return res.status(200).json({
+      success: true,
+      message: "User profile fetched successfully",
+      user: {
+        _id: user._id,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        email: user.email,
+        role: user.role,
+      },
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch user profile",
+    });
+  }
+};
+
+module.exports = { signup, login, logout, getProfile };

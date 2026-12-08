@@ -8,6 +8,7 @@ export const signupUser = createAsyncThunk(
   async (authData, { rejectWithValue }) => {
     try {
       const response = await axiosInstance.post("/auth/signup", authData);
+      console.log(response.data);
       return response.data;
     } catch (err) {
       return rejectWithValue(
@@ -23,6 +24,7 @@ export const loginUser = createAsyncThunk(
   async (authData, { rejectWithValue }) => {
     try {
       const response = await axiosInstance.post("/auth/login", authData);
+      console.log(response.data);
       return response.data;
     } catch (err) {
       return rejectWithValue(err.response?.data?.message);
@@ -44,10 +46,27 @@ export const logoutUser = createAsyncThunk(
   },
 );
 
+// get current authenticated user profile
+export const getCurrentUser = createAsyncThunk(
+  "auth/getCurrentUser",
+  async (_, { rejectWithValue }) => {
+    try {
+      const response = await axiosInstance.get("/auth/profile");
+      console.log(response.data);
+      return response.data;
+    } catch (err) {
+      return rejectWithValue(
+        err.response?.data?.message || "Failed to fetch user profile",
+      );
+    }
+  },
+);
+
 // initial state
 const initialState = {
   user: null,
   isAuthenticated: false,
+  isInitialized: false,
   loading: false,
   error: null,
   success: false,
@@ -73,7 +92,7 @@ const authSlice = createSlice({
 
   extraReducers: (builder) => {
     builder
-      // sign up
+      // signup
       .addCase(signupUser.pending, (state) => {
         state.loading = true;
         state.error = null;
@@ -83,6 +102,7 @@ const authSlice = createSlice({
         state.loading = false;
         state.user = action.payload.user;
         state.isAuthenticated = true;
+        state.isInitialized = true;
         state.success = true;
       })
       .addCase(signupUser.rejected, (state, action) => {
@@ -100,6 +120,7 @@ const authSlice = createSlice({
         state.loading = false;
         state.user = action.payload.user;
         state.isAuthenticated = true;
+        state.isInitialized = true;
         state.success = true;
       })
       .addCase(loginUser.rejected, (state, action) => {
@@ -116,11 +137,30 @@ const authSlice = createSlice({
         state.loading = false;
         state.user = null;
         state.isAuthenticated = false;
+        state.isInitialized = true;
         state.success = true;
       })
       .addCase(logoutUser.rejected, (state, action) => {
         state.loading = false;
         state.error = action.payload;
+      })
+
+      // get current user profile
+      .addCase(getCurrentUser.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(getCurrentUser.fulfilled, (state, action) => {
+        state.loading = false;
+        state.user = action.payload.user;
+        state.isAuthenticated = true;
+        state.isInitialized = true;
+      })
+      .addCase(getCurrentUser.rejected, (state) => {
+        state.loading = false;
+        state.user = null;
+        state.isAuthenticated = false;
+        state.isInitialized = true;
       });
   },
 });
